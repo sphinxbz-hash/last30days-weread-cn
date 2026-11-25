@@ -1,0 +1,4 @@
+interface:
+  display_name: "国内近 30 天书单"
+  short_description: "从五个国内平台找近期读书讨论，结合所选笔记推荐微信读书版本"
+  default_prompt: "用 $last30days-weread-cn 看最近 30 天国内平台在讨论哪些书，给我一份有原帖和微信读书链接的书单。"
