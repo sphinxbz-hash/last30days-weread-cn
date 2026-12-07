@@ -38,13 +38,27 @@ class BooklistsTests(unittest.TestCase):
     def test_inclusive_discussion_window(self):
         evidence = {"date": "2026-10-25", "url": "https://www.zhihu.com/question/123/answer/456",
                     "voice": "reader", "point": "Discusses the change between two scenes."}
-        self.assertEqual(booklists.checked_evidence([evidence], date(2026, 11, 23)), [dict(evidence, site="zhihu")])
+        self.assertEqual(booklists.checked_evidence([evidence], date(2026, 11, 23)),
+                         [dict(evidence, site="zhihu", verification="unknown")])
         for outside in ("2026-10-24", "2026-11-24"):
             with self.subTest(outside=outside), self.assertRaises(ValueError):
                 booklists.checked_evidence([{**evidence, "date": outside}], date(2026, 11, 23))
 
     def setUp(self):
         self.draft = booklists.load(ROOT / "examples" / "issue-001.json")
+
+    def test_user_supplied_evidence_and_shared_post(self):
+        row = self.draft["open"][0]
+        post = dict(row["evidence"][0], verification="user")
+        row["evidence"] = [post]
+        def preview():
+            return booklists.render_preview(booklists.preview_selection(self.draft))
+        self.assertIn("微信公众号 1（用户提供 1）", preview())
+        row["evidence"].append(dict(post, verification="direct"))
+        self.assertIn("微信公众号 1（直接核实原帖 1）", preview())
+        row["evidence"] = [dict(post, verification="mistyped")]
+        with self.assertRaisesRegex(ValueError, "核实方式"):
+            preview()
 
     def test_open_preview_is_offline_and_ignores_all_notes(self):
         with patch.object(booklists, "api", side_effect=AssertionError), \

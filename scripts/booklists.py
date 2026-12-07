@@ -18,6 +18,7 @@ import zlibrary_links
 from cn_research import CHINA_TIME, SITES, original_link
 
 NAMES = {"personal": "近30天国内个性化书单", "open": "近30天国内开放书单"}
+VERIFICATION = {"direct": "直接核实原帖", "archive": "公开全文副本核实", "user": "用户提供", "unknown": "未标注核实方式"}
 SKILLS = Path(__file__).resolve().parents[2]
 GATEWAY = "https://i.weread.qq.com/api/agent/gateway"
 
@@ -128,8 +129,10 @@ def checked_evidence(evidence, end):
         require(matched, "请提供五个平台之一的原帖、文章、回答或视频链接")
         for field in ("voice", "point"):
             require(isinstance(item.get(field), str) and item[field].strip(), "缺少讨论者或具体观点")
+        method = item.get("verification", "unknown")
+        require(isinstance(method, str) and method in VERIFICATION, "未知的原帖核实方式")
         checked.append({"date": day.isoformat(), "voice": item["voice"].strip(), "point": item["point"].strip(),
-                        "site": matched[0], "url": matched[1]})
+                        "site": matched[0], "url": matched[1], "verification": method})
     return checked
 
 
@@ -178,13 +181,18 @@ def render_preview(selection, zlibrary_host=zlibrary_links.DEFAULT_HOST, weread_
     groups = [key for key in NAMES if key in selection]
     title = NAMES[groups[0]] if len(groups) == 1 else "微信读书双书单"
     lines = [f"# {title} · {end}", "", f"讨论时间：{end - timedelta(days=29)} 至 {end}。", ""]
-    included = {site: set() for site in SITES}
+    included = {site: {} for site in SITES}
     for key in groups:
         for book in selection[key]:
             for item in book["evidence"]:
-                included[item["site"]].add(item["url"])
-    counts = "、".join(f"{SITES[site][0]} {len(urls)}" for site, urls in included.items())
-    lines.extend([f"本期书单引用的独立原帖数：{counts}。", ""])
+                included[item["site"]].setdefault(item["url"], set()).add(item["verification"])
+    lines.append("本期引用的原帖（同一链接只计一次）")
+    for site, posts in included.items():
+        # When both lists cite a post, count the strongest available verification.
+        methods = [next(key for key in VERIFICATION if key in found) for found in posts.values()]
+        details = "、".join(f"{label} {methods.count(key)}" for key, label in VERIFICATION.items() if key in methods)
+        lines.append(f"- {SITES[site][0]} {len(posts)}" + (f"（{details}）" if details else ""))
+    lines.append("")
     for key in groups:
         if len(groups) > 1:
             lines.extend([f"## {NAMES[key]}", ""])
@@ -197,7 +205,7 @@ def render_preview(selection, zlibrary_host=zlibrary_links.DEFAULT_HOST, weread_
                 where = note["path"] + (f" › {note['heading']}" if note.get("heading") else "")
                 lines.extend([f"笔记依据：{where}", ""])
             for item in book["evidence"]:
-                label = f"{SITES[item['site']][0]} · {item['voice']} · {item['date']}"
+                label = f"{SITES[item['site']][0]} · {item['voice']} · {item['date']} · {VERIFICATION[item['verification']]}"
                 lines.extend([f"{item['point']} [{label}]({item['url']})", ""])
             links = []
             links.append(f"[微信读书]({book['link']})" if book["link"] else "微信读书版本待核实")
