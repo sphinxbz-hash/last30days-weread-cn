@@ -1,7 +1,7 @@
 ---
 name: last30days-weread-cn
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
 description: 从小红书、微信公众号、抖音、知乎、B站近 30 天的公开讨论推荐书籍，核对微信读书版本。可分别生成开放书单和结合指定 Markdown 笔记或当前问题的个性化书单。用于国内平台书单、中文社区最近在读什么、国内直连找书。
 ---
 
