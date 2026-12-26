@@ -92,7 +92,10 @@ class SourcesTests(unittest.TestCase):
              patch.object(booklists, "api", side_effect=AssertionError):
             rows = booklists.search("羊脂球")
         self.assertEqual([r["bookId"] for r in rows], ["1"])
-        self.assertIsNone(opener.open.call_args.args[0].get_header("Authorization"))
+        request = opener.open.call_args.args[0]
+        self.assertIsNone(request.get_header("Authorization"))
+        self.assertEqual(request.full_url, "https://weread.qq.com/web/search/global?"
+                         "keyword=%E7%BE%8A%E8%84%82%E7%90%83")
 
 
 if __name__ == "__main__":
